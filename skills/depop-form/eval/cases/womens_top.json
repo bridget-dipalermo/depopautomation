@@ -1,0 +1,17 @@
+{
+  "group_id": "eval_womens_top",
+  "title": "Vintage Levi's Cropped Denim Jacket XS",
+  "description": "Vintage Levi's cropped denim jacket in light wash. Classic fit, four pockets, orange tab detail. Light wear, no damage.",
+  "price_usd": 45,
+  "category": "jackets",
+  "category_label": "Women's jackets",
+  "brand": "Levi's",
+  "condition": "good",
+  "condition_label": "Used - Good",
+  "color": "light blue",
+  "color_label": "Blue",
+  "package_size_item_id": "shippingMethods-item-3",
+  "photos": [],
+  "auto_submit": false,
+  "_note": "Tests jacket category path and Medium package size."
+}

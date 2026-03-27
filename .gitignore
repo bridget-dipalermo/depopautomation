@@ -1,0 +1,25 @@
+# Environment
+.env
+
+# Runtime data (generated, not source)
+data/
+*.db
+*.db-journal
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# macOS
+.DS_Store
+
+# Chrome profile (contains session cookies)
+data/chrome_profile/
+
+# Claude local settings
+.claude/settings.local.json

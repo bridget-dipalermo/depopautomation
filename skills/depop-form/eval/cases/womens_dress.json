@@ -1,0 +1,17 @@
+{
+  "group_id": "eval_womens_dress",
+  "title": "Floral Wrap Dress S",
+  "description": "Lightweight floral wrap dress in size S. Features adjustable tie waist and V-neckline. Worn twice, excellent condition.",
+  "price_usd": 25,
+  "category": "dresses",
+  "category_label": "Women's dresses",
+  "brand": "Zara",
+  "condition": "excellent",
+  "condition_label": "Used - Excellent",
+  "color": "pink",
+  "color_label": "Pink",
+  "package_size_item_id": "shippingMethods-item-2",
+  "photos": [],
+  "auto_submit": false,
+  "_note": "Use photos=[] to test form filling without real photos. Set auto_submit=false."
+}

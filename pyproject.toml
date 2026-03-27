@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "depop-autolist"
+version = "0.1.0"
+description = "AI-powered Depop listing automation — take photos, let the tool do the rest."
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.25",
+    "selenium>=4.20",
+    "webdriver-manager>=4.0",
+    "watchdog>=4.0",
+    "pillow>=10.0",
+    "pillow-heif>=0.16",
+    "python-dotenv>=1.0",
+    "click>=8.1",
+]
+
+[project.scripts]
+depop-autolist = "depop_autolist.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]

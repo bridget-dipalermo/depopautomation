@@ -1,0 +1,25 @@
+{
+  "_note": "IMG_5403 — Sunday Best green wrap dress. Successfully posted.",
+  "group_id": "IMG_5403",
+  "title": "Sunday Best Green Wrap Dress S",
+  "description": "Sunday Best forest green wrap dress in a soft, draping fabric. Features delicate lace trim along the neckline and spaghetti straps with a classic wrap bodice and A-line silhouette. Appears to be in like-new condition with minimal wear.",
+  "price_usd": 30,
+  "category": "dresses",
+  "category_label": "Women's dresses",
+  "brand": "Sunday Best",
+  "condition": "like_new",
+  "condition_label": "Like new",
+  "color": "forest green",
+  "color_label": "Green",
+  "package_size": "Small",
+  "package_size_item_id": "shippingMethods-item-2",
+  "photos": [
+    "/Users/bridgetdipalermo/depop/depop-autolist/data/converted/IMG_5403.jpg",
+    "/Users/bridgetdipalermo/depop/depop-autolist/data/converted/IMG_5404.jpg",
+    "/Users/bridgetdipalermo/depop/depop-autolist/data/converted/IMG_5405.jpg"
+  ],
+  "_result": {
+    "status": "posted",
+    "note": "Price filled correctly ($30). Screenshot in assets/screenshots/success/IMG_5403_filled.png"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "_note": "IMG_5399 — Wilfred black dress. Marked posted but price was 0.00. URL was still the create page.",
+  "group_id": "IMG_5399",
+  "title": "Wilfred Black Empire Waist Cami Dress XS",
+  "description": "Wilfred black cami dress with empire waist and floowy skirt. Features adjustable spaghetti straps and a flattering gathered bodice. Lightweight fabric in excellent condition with minimal wear, true to size.",
+  "price_usd": 38,
+  "category": "dresses",
+  "category_label": "Women's dresses",
+  "brand": "Wilfred",
+  "condition": "good",
+  "condition_label": "Used - Good",
+  "color": "black",
+  "color_label": "Black",
+  "photos": [
+    "/Users/bridgetdipalermo/depop/preview/IMG_5399.jpg",
+    "/Users/bridgetdipalermo/depop/preview/IMG_5400.jpg",
+    "/Users/bridgetdipalermo/depop/preview/IMG_5401.jpg",
+    "/Users/bridgetdipalermo/depop/preview/IMG_5402.jpg"
+  ],
+  "_failure": {
+    "symptom": "Price field showed US$ 0.00 in filled screenshot. depop_url = https://www.depop.com/products/create/first/ (not a real listing URL).",
+    "root_cause": "Poster tried input[name='price'], input[placeholder='0.00'] — neither selector exists. Actual field is input#priceAmount__input.",
+    "screenshot": "assets/screenshots/failures/price_not_filled.png",
+    "fix": "Use input#priceAmount__input. Click clear button first, then _react_set_value(). Verify value before submit."
+  }
+}
