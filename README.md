@@ -33,62 +33,23 @@ Before setting up:
 
 ---
 
-## Installation
+## Installation & Setup
 
 ```bash
 git clone https://github.com/bridget-dipalermo/depopautomation.git
 cd depopautomation
-pip install -e .
+./setup.sh
 ```
 
----
+The setup script handles everything interactively:
+1. Checks your Python version (3.11+ required)
+2. Installs the package
+3. Creates your iCloud Drive watch folder
+4. Asks for your credentials and writes `.env`
+5. Opens Chrome so you can log into Depop (session is saved — won't need to log in again)
+6. Optionally sets up the daemon to **start automatically when your Mac boots** — no terminal needed
 
-## One-Time Setup
-
-### 1. Create your iCloud watch folder
-
-On your Mac, run:
-
-```bash
-mkdir -p ~/Library/Mobile\ Documents/com~apple~CloudDocs/Depop
-```
-
-This creates a **Depop** folder in your iCloud Drive. It will appear in the Files app on your iPhone.
-
-### 2. Configure your environment
-
-```bash
-cp .env.example .env
-```
-
-Open `.env` and fill in:
-
-```env
-# iCloud folder created above — photos dropped here get auto-posted
-WATCH_DIR=/Users/YOUR_USERNAME/Library/Mobile Documents/com~apple~CloudDocs/Depop
-
-# Get from console.anthropic.com
-ANTHROPIC_API_KEY=sk-ant-...
-
-# Gmail credentials — optional, only needed if your session expires
-# Without these, you'll be prompted to log in manually in the browser
-GMAIL_ADDRESS=you@gmail.com
-GMAIL_APP_PASSWORD=xxxx xxxx xxxx xxxx
-
-# Your Depop account
-DEPOP_EMAIL=you@gmail.com
-DEPOP_USERNAME=your_depop_handle
-```
-
-Replace `YOUR_USERNAME` with your Mac username (run `whoami` in terminal if unsure).
-
-### 3. Start the daemon
-
-```bash
-depop-autolist daemon
-```
-
-Leave this running in a terminal window. It watches the iCloud folder, posts new listings automatically, refreshes stale ones, and runs analytics — all in the background.
+**After setup, the only thing you ever do is drop photos in the iCloud folder.**
 
 ---
 
