@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoList — Pitch Deck</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0a0a0a;
+    color: #f0f0f0;
+    overflow: hidden;
+    height: 100vh;
+  }
+
+  /* Navigation */
+  #nav {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    z-index: 100;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 100px;
+    padding: 10px 20px;
+    backdrop-filter: blur(12px);
+  }
+  #nav button {
+    background: none;
+    border: none;
+    color: #999;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px 8px;
+    transition: color 0.2s;
+  }
+  #nav button:hover { color: #fff; }
+  #slide-counter { font-size: 13px; color: #666; min-width: 48px; text-align: center; }
+
+  /* Slides container */
+  #slides { height: 100vh; width: 100vw; position: relative; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 80px;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    pointer-events: none;
+    text-align: center;
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: all;
+  }
+  .slide.left {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+
+  /* Slide variants */
+  .slide-title { background: #0a0a0a; }
+  .slide-dark  { background: #0f0f0f; }
+  .slide-accent { background: #0d0d1a; }
+
+  /* Typography */
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #ff2d55;
+    margin-bottom: 20px;
+  }
+  h1 {
+    font-size: clamp(48px, 6vw, 80px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: #fff;
+  }
+  h2 {
+    font-size: clamp(28px, 3.5vw, 48px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #fff;
+    margin-bottom: 32px;
+  }
+  .tagline {
+    font-size: clamp(18px, 2vw, 24px);
+    color: #666;
+    margin-top: 16px;
+    font-weight: 400;
+  }
+  p {
+    font-size: clamp(16px, 1.6vw, 20px);
+    line-height: 1.7;
+    color: #aaa;
+    max-width: 680px;
+  }
+  .big-stat {
+    font-size: clamp(56px, 7vw, 96px);
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 16px;
+    color: #555;
+    margin-top: 8px;
+  }
+
+  /* Accent color */
+  .accent { color: #ff2d55; }
+
+  /* Two-column layout */
+  .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    width: 100%;
+    max-width: 900px;
+    text-align: left;
+  }
+  .col {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 32px;
+  }
+  .col h3 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 20px;
+  }
+  .col ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .col ul li {
+    font-size: 17px;
+    color: #ccc;
+    line-height: 1.4;
+  }
+  .col ul li.highlight { color: #fff; font-weight: 500; }
+
+  /* Steps */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 700px;
+    text-align: left;
+  }
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+  .step-num {
+    font-size: 13px;
+    font-weight: 700;
+    color: #ff2d55;
+    min-width: 24px;
+    padding-top: 2px;
+  }
+  .step-content h4 {
+    font-size: 17px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .step-content p {
+    font-size: 14px;
+    color: #666;
+    margin: 0;
+  }
+
+  /* Flow diagram */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 800px;
+  }
+  .flow-item {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #ccc;
+  }
+  .flow-item.you {
+    background: rgba(255, 45, 85, 0.12);
+    border-color: rgba(255, 45, 85, 0.3);
+    color: #ff2d55;
+  }
+  .flow-arrow { color: #333; font-size: 18px; }
+
+  /* Roadmap */
+  .roadmap {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    max-width: 800px;
+    width: 100%;
+    text-align: left;
+  }
+  .roadmap-col h3 {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 16px;
+  }
+  .roadmap-col.now h3 { color: #ff2d55; }
+  .platform-pill {
+    display: inline-block;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 15px;
+    color: #aaa;
+    margin: 4px 0;
+    width: 100%;
+  }
+  .platform-pill.live {
+    background: rgba(255,45,85,0.1);
+    border-color: rgba(255,45,85,0.25);
+    color: #ff2d55;
+  }
+
+  /* Quote */
+  blockquote {
+    font-size: clamp(20px, 2.5vw, 32px);
+    font-weight: 500;
+    color: #fff;
+    line-height: 1.4;
+    max-width: 720px;
+    font-style: italic;
+  }
+
+  /* CTA */
+  .cta-link {
+    margin-top: 32px;
+    font-size: 16px;
+    color: #555;
+  }
+  .cta-link a { color: #ff2d55; text-decoration: none; }
+
+  /* Separator */
+  .sep {
+    width: 40px;
+    height: 2px;
+    background: #ff2d55;
+    margin: 24px auto;
+  }
+
+  /* Stats row */
+  .stats-row {
+    display: flex;
+    gap: 48px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+
+  /* Keyboard hint */
+  #hint {
+    position: fixed;
+    top: 24px;
+    right: 32px;
+    font-size: 12px;
+    color: #333;
+  }
+</style>
+</head>
+<body>
+
+<div id="hint">← → to navigate</div>
+
+<div id="slides">
+
+  <!-- 1. Title -->
+  <div class="slide slide-title active" data-slide="1">
+    <div class="eyebrow">Introducing</div>
+    <h1>AutoList</h1>
+    <div class="tagline">Take the photos. We handle the rest.</div>
+    <div class="sep"></div>
+    <p>AI-powered listing automation for resellers.<br>
+    Currently on Depop — expanding to every major platform.</p>
+  </div>
+
+  <!-- 2. Problem -->
+  <div class="slide slide-dark" data-slide="2">
+    <div class="eyebrow">The Problem</div>
+    <h2>Listing is the bottleneck</h2>
+    <div class="stats-row">
+      <div class="stat">
+        <div class="big-stat">45<span style="font-size:0.5em">min</span></div>
+        <div class="stat-label">average time to list one item</div>
+      </div>
+      <div class="stat">
+        <div class="big-stat">20<span style="font-size:0.5em">hrs</span></div>
+        <div class="stat-label">per week for a 30-item seller</div>
+      </div>
+      <div class="stat">
+        <div class="big-stat">0<span style="font-size:0.5em">hrs</span></div>
+        <div class="stat-label">sourcing better inventory</div>
+      </div>
+    </div>
+    <p style="margin-top: 40px;">Resellers are inventory-rich and time-poor.<br>
+    Writing descriptions, researching comps, filling forms — none of it is the actual work.</p>
+  </div>
+
+  <!-- 3. Solution -->
+  <div class="slide slide-accent" data-slide="3">
+    <div class="eyebrow">The Solution</div>
+    <h2>You take photos. AutoList does the rest.</h2>
+    <div class="cols">
+      <div class="col">
+        <h3>What you do</h3>
+        <ul>
+          <li class="highlight">📸 Take 3–5 photos of the item</li>
+          <li class="highlight">📂 Drop them in an iCloud folder</li>
+          <li style="color:#333">——</li>
+          <li style="color:#333">——</li>
+          <li style="color:#333">——</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>What AutoList does</h3>
+        <ul>
+          <li>Identifies brand, size, condition, category</li>
+          <li>Researches comparable active listings</li>
+          <li>Sets a competitive, psychology-priced price</li>
+          <li>Writes title, description &amp; hashtags</li>
+          <li class="highlight">✓ Posts the listing — all fields filled</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. How it works -->
+  <div class="slide slide-dark" data-slide="4">
+    <div class="eyebrow">Under the hood</div>
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-content">
+          <h4>Vision AI</h4>
+          <p>Claude analyzes photos — brand, condition, size, color, category extracted automatically</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-content">
+          <h4>Market research</h4>
+          <p>Scrapes comparable active listings in real time to find the right price point</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-content">
+          <h4>Copy generation</h4>
+          <p>Writes keyword-rich titles and descriptions based on what's actually converting</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <div class="step-content">
+          <h4>Auto-post</h4>
+          <p>Fills and submits the listing form — cover photo, every required field, done</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">05</div>
+        <div class="step-content">
+          <h4>Feedback loop</h4>
+          <p>Tracks views, likes, and days-to-sell — feeds insights back into future listings</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Demo flow -->
+  <div class="slide slide-accent" data-slide="5">
+    <div class="eyebrow">The Experience</div>
+    <h2>From photo to live listing<br>in <span class="accent">under 2 minutes</span></h2>
+    <div class="flow">
+      <div class="flow-item you">📸 Take photos</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-item you">📂 Drop in folder</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-item">AI analyzes item</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-item">Market pricing</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-item">Copy generated</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-item">Form filled</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-item" style="border-color: rgba(255,45,85,0.4); color: #ff2d55;">✓ Live listing</div>
+    </div>
+    <p style="margin-top: 40px; font-size: 15px; color: #444;">
+      <span class="accent" style="font-style: normal;">Pink = what the seller does.</span> Everything else is automatic.
+    </p>
+  </div>
+
+  <!-- 6. Traction -->
+  <div class="slide slide-dark" data-slide="6">
+    <div class="eyebrow">Traction</div>
+    <h2>Built, tested, and working</h2>
+    <div class="steps" style="max-width: 600px;">
+      <div class="step">
+        <div class="step-content">
+          <h4>✓ Live on Depop</h4>
+          <p>End-to-end pipeline working — photos in, listings out, no manual steps</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-content">
+          <h4>✓ Built and used by a real reseller</h4>
+          <p>Dogfooded daily — edge cases caught and fixed from actual use</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-content">
+          <h4>✓ Persistent session, auto-restart, analytics tracking</h4>
+          <p>Production-ready: no babysitting required, runs in background on Mac login</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-content">
+          <h4>✓ Open source</h4>
+          <p>github.com/bridget-dipalermo/depopautomation</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Roadmap -->
+  <div class="slide slide-accent" data-slide="7">
+    <div class="eyebrow">Roadmap</div>
+    <h2>One drop. Every platform.</h2>
+    <div class="roadmap">
+      <div class="roadmap-col now">
+        <h3>Now</h3>
+        <div class="platform-pill live">✓ Depop</div>
+      </div>
+      <div class="roadmap-col">
+        <h3>Next</h3>
+        <div class="platform-pill">Poshmark</div>
+        <div class="platform-pill">eBay</div>
+        <div class="platform-pill">Vinted</div>
+      </div>
+      <div class="roadmap-col">
+        <h3>Vision</h3>
+        <div class="platform-pill">Mercari</div>
+        <div class="platform-pill">Grailed</div>
+        <div class="platform-pill">Whatnot</div>
+      </div>
+    </div>
+    <p style="margin-top: 40px;">
+      The AI analysis and pricing engine is platform-agnostic.<br>
+      Adding a platform means writing one new posting integration.
+    </p>
+  </div>
+
+  <!-- 8. Market -->
+  <div class="slide slide-dark" data-slide="8">
+    <div class="eyebrow">Who it's for</div>
+    <h2>The power reseller</h2>
+    <p style="max-width: 640px; text-align: center;">
+      Vintage dealers, thrift flippers, closet clearers, sneaker resellers —
+      anyone moving <strong style="color: #fff;">10+ items per week</strong> who's
+      inventory-rich but time-poor.
+    </p>
+    <div class="sep"></div>
+    <blockquote>
+      "The people for whom listing is the bottleneck, not the sourcing."
+    </blockquote>
+  </div>
+
+  <!-- 9. CTA -->
+  <div class="slide slide-title" data-slide="9">
+    <div class="eyebrow">Let's talk</div>
+    <h1>AutoList</h1>
+    <div class="tagline">Take the photos. We handle the rest.</div>
+    <div class="sep"></div>
+    <p>Live demo available. Currently on Depop, expanding to all major resale platforms.</p>
+    <div class="cta-link">
+      github.com/bridget-dipalermo/depopautomation<br>
+      <span style="color: #333;">Built by</span> <a href="#">Bridget DiPalermo</a>
+    </div>
+  </div>
+
+</div>
+
+<!-- Navigation -->
+<div id="nav">
+  <button id="prev">&#8592;</button>
+  <div id="slide-counter">1 / 9</div>
+  <button id="next">&#8594;</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('slide-counter');
+  let current = 0;
+
+  function goTo(n) {
+    slides[current].classList.remove('active');
+    slides[current].classList.add('left');
+    setTimeout(() => slides[current].classList.remove('left'), 400);
+    current = (n + slides.length) % slides.length;
+    slides[current].classList.add('active');
+    counter.textContent = `${current + 1} / ${slides.length}`;
+  }
+
+  document.getElementById('next').addEventListener('click', () => goTo(current + 1));
+  document.getElementById('prev').addEventListener('click', () => goTo(current - 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') goTo(current + 1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   goTo(current - 1);
+  });
+</script>
+
+</body>
+</html>
