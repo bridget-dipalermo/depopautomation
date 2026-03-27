@@ -15,6 +15,7 @@ from selenium import webdriver
 from selenium.common.exceptions import TimeoutException, NoSuchWindowException
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -129,26 +130,54 @@ def _react_set_value(driver, el, value: str, is_textarea: bool = False):
     """, el, str(value))
 
 
+def _combobox_select_by_keyboard(driver, input_id: str, label: str, max_options: int = 40) -> bool:
+    """
+    Select a combobox option by navigating with Arrow Down + Enter.
+    Works regardless of CSS display tricks — React always handles keyboard events.
+    Uses aria-activedescendant to track which item is highlighted.
+    Sends keys directly to the input element (not active element) to guarantee delivery.
+    """
+    input_el = WebDriverWait(driver, 8).until(
+        EC.presence_of_element_located((By.ID, input_id))
+    )
+    driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", input_el)
+    time.sleep(0.3)
+    # Focus the input — try native click first, fall back to JS click
+    try:
+        input_el.click()
+    except Exception:
+        driver.execute_script("arguments[0].click();", input_el)
+    time.sleep(0.5)
+    label_lower = label.strip().lower()
+    for _ in range(max_options):
+        # Send directly to the input element — guarantees delivery regardless of browser focus
+        input_el.send_keys(Keys.ARROW_DOWN)
+        time.sleep(0.15)
+        # aria-activedescendant tells us which menu item is currently highlighted
+        active_id = input_el.get_attribute("aria-activedescendant")
+        if not active_id:
+            continue
+        try:
+            active_el = driver.find_element(By.ID, active_id)
+            text = driver.execute_script("return arguments[0].innerText;", active_el) or ""
+            if text.strip().lower() == label_lower:
+                input_el.send_keys(Keys.RETURN)
+                time.sleep(0.3)
+                return True
+        except Exception:
+            continue
+    return False
+
+
 def _select_combobox_by_label(driver, field_id: str, label: str):
-    """Open a pre-rendered combobox (toggle button) and click the option matching label text."""
+    """Open a pre-rendered combobox and select the option matching label using keyboard nav."""
     toggle = WebDriverWait(driver, 8).until(
         EC.element_to_be_clickable((By.ID, f"{field_id}-toggle-button"))
     )
     driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", toggle)
     time.sleep(0.3)
-    driver.execute_script("arguments[0].click();", toggle)
-    time.sleep(0.4)
-    # Try p-tag selector first (some comboboxes wrap text in <p>), then plain text match
-    try:
-        option = WebDriverWait(driver, 4).until(EC.element_to_be_clickable(
-            (By.XPATH, f"//ul[@id='{field_id}-menu']//li[.//p[normalize-space()='{label}']]")
-        ))
-    except TimeoutException:
-        option = WebDriverWait(driver, 4).until(EC.element_to_be_clickable(
-            (By.XPATH, f"//ul[@id='{field_id}-menu']//li[.//*[normalize-space(text())='{label}'] or normalize-space(text())='{label}']")
-        ))
-    driver.execute_script("arguments[0].click();", option)
-    time.sleep(0.3)
+    if not _combobox_select_by_keyboard(driver, f"{field_id}-input", label):
+        raise TimeoutException(f"No option matching '{label}' in #{field_id}-menu")
 
 
 def _select_combobox_by_item_id(driver, item_id: str, field_id: str):
@@ -159,8 +188,9 @@ def _select_combobox_by_item_id(driver, item_id: str, field_id: str):
     driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", toggle)
     time.sleep(0.3)
     driver.execute_script("arguments[0].click();", toggle)
-    time.sleep(0.4)
-    option = WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.ID, item_id)))
+    time.sleep(0.5)
+    # Use presence_of — EC.element_to_be_clickable fails on CSS-variable-hidden menus
+    option = WebDriverWait(driver, 5).until(EC.presence_of_element_located((By.ID, item_id)))
     driver.execute_script("arguments[0].click();", option)
     time.sleep(0.3)
 
@@ -172,9 +202,18 @@ def _select_combobox_search(driver, field_id: str, search_text: str) -> bool:
     )
     driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", input_el)
     time.sleep(0.3)
-    # Chain click + pause + send_keys in one ActionChains call to preserve focus and avoid key drops
-    ActionChains(driver).click(input_el).pause(0.4).send_keys(search_text).perform()
-    time.sleep(0.5)  # Give React time to render search results
+    # Click to focus, then set value via JS (avoids ActionChains key drops on macOS)
+    driver.execute_script("arguments[0].click(); arguments[0].focus();", input_el)
+    time.sleep(0.3)
+    driver.execute_script("""
+        var el = arguments[0], val = arguments[1];
+        var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+        setter.call(el, val);
+        el.dispatchEvent(new Event('input', {bubbles: true}));
+        el.dispatchEvent(new KeyboardEvent('keydown', {bubbles: true}));
+        el.dispatchEvent(new KeyboardEvent('keyup', {bubbles: true}));
+    """, input_el, search_text)
+    time.sleep(0.8)  # Give React time to render search results
     try:
         # Wait for any li to appear in the menu
         option = WebDriverWait(driver, 6).until(EC.element_to_be_clickable(
@@ -190,7 +229,7 @@ def _select_combobox_search(driver, field_id: str, search_text: str) -> bool:
 
 
 def _select_category(driver, category_key: str) -> bool:
-    """Select category using short search term + suggestion chip fallback."""
+    """Select category using short search term + prediction chip fallback."""
     search_term = CATEGORY_SEARCH.get(category_key, category_key)
     chip_text = CATEGORY_CHIPS.get(category_key, "")
 
@@ -199,36 +238,67 @@ def _select_category(driver, category_key: str) -> bool:
     )
     driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", input_el)
     time.sleep(0.3)
-    # Chain click + pause + type in one call so focus is held through React re-render
-    ActionChains(driver).click(input_el).pause(0.4).send_keys(search_term).perform()
-    time.sleep(1.0)  # Give React virtual list time to filter
+    # Click to focus, then set value via JS (avoids ActionChains key drops on macOS)
+    driver.execute_script("arguments[0].click(); arguments[0].focus();", input_el)
+    time.sleep(0.3)
+    driver.execute_script("""
+        var el = arguments[0], val = arguments[1];
+        var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+        setter.call(el, val);
+        el.dispatchEvent(new Event('input', {bubbles: true}));
+        el.dispatchEvent(new KeyboardEvent('keydown', {bubbles: true}));
+        el.dispatchEvent(new KeyboardEvent('keyup', {bubbles: true}));
+    """, input_el, search_term)
+    time.sleep(1.2)  # Give React virtual list time to filter
 
-    # 1. Try dropdown menu — look for a li that actually contains our search term text
+    # 1. Try menu — Depop uses CSS vars for display so element_to_be_clickable fails.
+    #    Use presence_of_element_located instead, then JS-click the matching item.
     try:
-        # Wait for any li, then verify it's relevant (not a leftover/unfiltered result)
-        option = WebDriverWait(driver, 5).until(EC.element_to_be_clickable(
-            (By.XPATH, f"//ul[@id='group-menu']//li[contains(translate(normalize-space(.), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), '{search_term.lower()}')]")
-        ))
-        driver.execute_script("arguments[0].click();", option)
-        time.sleep(0.3)
-        val = input_el.get_attribute("value")
-        print(f"  category: {val or search_term} (menu)")
-        return True
+        WebDriverWait(driver, 5).until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, "#group-menu li"))
+        )
+        items = driver.find_elements(By.CSS_SELECTOR, "#group-menu li")
+        search_lower = search_term.lower()
+        match = None
+        for item in items:
+            if search_lower in item.text.lower():
+                match = item
+                break
+        if not match and items:
+            match = items[0]  # First result if no text match
+        if match:
+            driver.execute_script("arguments[0].click();", match)
+            time.sleep(0.5)
+            val = input_el.get_attribute("value")
+            if val:
+                print(f"  category: {val} (menu)")
+                return True
     except TimeoutException:
         pass
 
-    # 2. Fall back to suggestion chip
-    if chip_text:
-        try:
-            chip = driver.find_element(
-                By.XPATH, f"//*[normalize-space(text())='{chip_text}']"
-            )
-            driver.execute_script("arguments[0].click();", chip)
-            time.sleep(0.3)
+    # 2. Prediction chip — Depop shows its own photo-based chips (class contains predictionPill).
+    #    Prefer our expected chip_text; fall back to first available chip.
+    try:
+        chips = driver.find_elements(By.CSS_SELECTOR, "[class*='predictionPill']")
+        if chips:
+            # Try to find chip that matches our expected category
+            chosen = None
+            if chip_text:
+                for chip in chips:
+                    chip_label = chip.text.replace("Apply category prediction", "").strip()
+                    if chip_text.lower() in chip_label.lower() or chip_label.lower() in chip_text.lower():
+                        chosen = chip
+                        chip_text = chip_label
+                        break
+            if not chosen:
+                chosen = chips[0]
+                chip_text = chosen.text.replace("Apply category prediction", "").strip()
+            driver.execute_script("arguments[0].click();", chosen)
+            time.sleep(0.5)
             print(f"  category: {chip_text} (chip fallback)")
             return True
-        except Exception:
-            pass
+    except Exception:
+        pass
 
     input_el.clear()
     print(f"  Category selection failed for '{category_key}' — skipping")
@@ -236,37 +306,39 @@ def _select_category(driver, category_key: str) -> bool:
 
 
 def _select_size(driver, size: str) -> bool:
-    """Select a clothing size via the variants search input + synthetic mouse events on option."""
+    """Select a clothing size using keyboard navigation (Arrow Down + Enter)."""
+    # Letter → numeric size aliases for dress/numeric-size categories
+    SIZE_ALIASES = {
+        "XS": ["XS", "00", "0", "2"],
+        "S":  ["S",  "4",  "6"],
+        "M":  ["M",  "8",  "10"],
+        "L":  ["L",  "12", "14"],
+        "XL": ["XL", "16", "18"],
+        "XXL": ["XXL", "2XL", "20"],
+        "ONE SIZE": ["One size"],
+        "ONE-SIZE": ["One size"],
+        "ONESIZE":  ["One size"],
+        "OS":       ["One size"],
+    }
     try:
-        input_el = WebDriverWait(driver, 8).until(
-            EC.element_to_be_clickable((By.ID, "variants-input"))
+        WebDriverWait(driver, 8).until(
+            EC.presence_of_element_located((By.ID, "variants-input"))
         )
-        driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", input_el)
-        time.sleep(0.3)
-        # Click input + type size to filter options
-        ActionChains(driver).click(input_el).pause(0.4).send_keys(size).perform()
-        time.sleep(0.8)
+        size_upper = size.strip().upper()
+        candidates = [size] + SIZE_ALIASES.get(size_upper, [])
 
-        # Find matching option — exact match preferred to avoid M matching S/M
-        try:
-            option = WebDriverWait(driver, 5).until(EC.element_to_be_clickable(
-                (By.XPATH, f"//ul[@id='variants-menu']//li[normalize-space(.)='{size}']")
-            ))
-        except TimeoutException:
-            # Fall back to contains match
-            option = WebDriverWait(driver, 3).until(EC.element_to_be_clickable(
-                (By.CSS_SELECTOR, "#variants-menu li")
-            ))
+        for candidate in candidates:
+            if _combobox_select_by_keyboard(driver, "variants-input", candidate, max_options=30):
+                print(f"  size: {candidate}")
+                return True
 
-        # Dispatch full mouse event sequence — React listens to mousedown to select before blur
-        driver.execute_script("""
-            var el = arguments[0];
-            ['mouseenter', 'mouseover', 'mousedown', 'mouseup', 'click'].forEach(function(type) {
-                el.dispatchEvent(new MouseEvent(type, {bubbles: true, cancelable: true}));
-            });
-        """, option)
-        time.sleep(0.5)
-        return True
+        # Last resort: "One size"
+        if _combobox_select_by_keyboard(driver, "variants-input", "One size", max_options=5):
+            print(f"  size: One size (fallback — '{size}' not found)")
+            return True
+
+        print(f"  Size '{size}' not found in menu")
+        return False
     except Exception as e:
         print(f"  Size selection failed ({size}): {e}")
         return False
@@ -481,7 +553,6 @@ def post_listing(
         _select_combobox_search(driver, "brand", brand)
 
     # ── 5. Condition ─────────────────────────────────────────────────────────
-    # Condition uses toggle-button (all 5 options appear pre-rendered), not search input
     cond_label = listing.get("condition_label") or CONDITION_MAP.get(
         listing.get("condition", "").lower(), ""
     )
@@ -492,7 +563,15 @@ def post_listing(
         except Exception as e:
             print(f"  Condition selection failed ({cond_label}): {e}")
 
-    # ── 6. Color ─────────────────────────────────────────────────────────────
+    # ── 6. Size / Variants (appears right after condition in the form) ────────
+    size = listing.get("size", "")
+    if size:
+        if _select_size(driver, size):
+            print(f"  size: {size}")
+        else:
+            print(f"  Size not selected — continuing")
+
+    # ── 7. Color ─────────────────────────────────────────────────────────────
     color_raw = listing.get("color", "").lower()
     color_label = listing.get("color_label") or COLOR_MAP.get(color_raw, "")
     if color_label:
@@ -501,16 +580,8 @@ def post_listing(
         except Exception as e:
             print(f"  Color selection failed ({color_label}): {e}")
 
-    # ── 7. Price ─────────────────────────────────────────────────────────────
+    # ── 8. Price ─────────────────────────────────────────────────────────────
     _fill_price(driver, listing.get("price_usd", 0))
-
-    # ── 8. Size / Variants ───────────────────────────────────────────────────
-    size = listing.get("size", "")
-    if size:
-        if _select_size(driver, size):
-            print(f"  size: {size}")
-        else:
-            print(f"  Size not selected — continuing")
 
     # ── 9. Shipping address ──────────────────────────────────────────────────
     _select_first_address(driver)
@@ -538,36 +609,67 @@ def post_listing(
         print(f"\n  Review '{title}' in the browser.")
         input("  Press Enter to submit (Ctrl+C to skip)... ")
 
-    # Find the "Post" button by text — avoids accidentally clicking "Save draft"
-    try:
-        btn = WebDriverWait(driver, 8).until(EC.element_to_be_clickable(
-            (By.XPATH, "//button[@type='submit' and (normalize-space(.)='Post' or normalize-space(.)='post')]")
-        ))
-    except TimeoutException:
-        # Fallback: look for any button with "Post" in its text
-        btn = WebDriverWait(driver, 5).until(EC.element_to_be_clickable(
-            (By.XPATH, "//button[contains(normalize-space(.), 'Post') and not(contains(normalize-space(.), 'draft'))]")
-        ))
-    driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", btn)
-    time.sleep(0.5)
-    driver.execute_script("arguments[0].click();", btn)
-    print(f"  Clicked Post ({btn.text!r})...")
+    def _click_post_btn():
+        try:
+            btn = WebDriverWait(driver, 8).until(EC.element_to_be_clickable(
+                (By.XPATH, "//button[@type='submit' and (normalize-space(.)='Post' or normalize-space(.)='post')]")
+            ))
+        except TimeoutException:
+            btn = WebDriverWait(driver, 5).until(EC.element_to_be_clickable(
+                (By.XPATH, "//button[contains(normalize-space(.), 'Post') and not(contains(normalize-space(.), 'draft'))]")
+            ))
+        driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", btn)
+        time.sleep(0.5)
+        driver.execute_script("arguments[0].click();", btn)
+        print(f"  Clicked Post ({btn.text!r})...")
 
-    # Wait for URL to change away from create page
-    try:
-        WebDriverWait(driver, 15).until(
-            lambda d: "/products/create" not in d.current_url
-        )
-        listing_url = driver.current_url
-        print(f"  Posted: {listing_url}")
-        return listing_url
-    except TimeoutException:
-        invalid = driver.find_elements(By.CSS_SELECTOR, "[aria-invalid='true']")
-        invalid_ids = [el.get_attribute("id") for el in invalid]
-        if screenshot_dir:
-            driver.save_screenshot(str(Path(screenshot_dir) / f"{group_id}_submit_error.png"))
-        raise RuntimeError(
-            f"Submit failed — still on create page. "
-            f"Invalid fields: {invalid_ids}. "
-            f"Form errors: {errors}"
-        )
+    _click_post_btn()
+
+    # After clicking Post, check if still on create page — fix any invalid fields and retry once
+    for retry in range(2):
+        try:
+            WebDriverWait(driver, 15).until(
+                lambda d: "/products/create" not in d.current_url
+            )
+            listing_url = driver.current_url
+            print(f"  Posted: {listing_url}")
+            return listing_url
+        except TimeoutException:
+            if retry == 1:
+                break  # second attempt also failed — give up
+            # Check which fields are invalid and try to fix them
+            invalid = driver.find_elements(By.CSS_SELECTOR, "[aria-invalid='true']")
+            invalid_ids = [el.get_attribute("id") for el in invalid]
+            print(f"  Still on create page. Invalid fields: {invalid_ids} — attempting fix...")
+
+            if "variants-input" in invalid_ids:
+                print("  Retrying size selection...")
+                size = listing.get("size", "")
+                if size and _select_size(driver, size):
+                    print(f"  size (retry): {size}")
+                elif _select_size(driver, "One size"):
+                    print("  size (retry): One size fallback")
+
+            if "condition-input" in invalid_ids:
+                print("  Retrying condition selection...")
+                cond_label = listing.get("condition_label") or CONDITION_MAP.get(
+                    listing.get("condition", "").lower(), "Used - Good"
+                )
+                try:
+                    _select_combobox_by_label(driver, "condition", cond_label)
+                    print(f"  condition (retry): {cond_label}")
+                except Exception as e:
+                    print(f"  Condition retry failed: {e}")
+
+            time.sleep(0.5)
+            _click_post_btn()
+
+    invalid = driver.find_elements(By.CSS_SELECTOR, "[aria-invalid='true']")
+    invalid_ids = [el.get_attribute("id") for el in invalid]
+    if screenshot_dir:
+        driver.save_screenshot(str(Path(screenshot_dir) / f"{group_id}_submit_error.png"))
+    raise RuntimeError(
+        f"Submit failed — still on create page. "
+        f"Invalid fields: {invalid_ids}. "
+        f"Form errors: {errors}"
+    )
