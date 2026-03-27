@@ -118,29 +118,35 @@ def ensure_logged_in(
     gmail_app_password: str,
     timeout: int = 120,
 ):
-    """Log in if not already. Uses magic link auto-fetched from Gmail."""
+    """Log in if not already. Session is persisted in Chrome profile so this
+    is usually a no-op. Falls back to magic link (if Gmail creds configured)
+    or a manual login prompt (if not)."""
     if is_logged_in(driver):
         print("Already logged in.")
         return
 
-    print(f"Requesting magic link for {depop_email}...")
-    _request_magic_link(driver, depop_email)
-    print("Fetching magic link from Gmail...")
-    magic_url = _fetch_magic_link_from_gmail(gmail_address, gmail_app_password, timeout)
-    print("Navigating to magic link...")
-    driver.get(magic_url)
+    # If Gmail credentials are available, use magic link flow
+    if gmail_address and gmail_app_password:
+        print(f"Requesting magic link for {depop_email}...")
+        _request_magic_link(driver, depop_email)
+        print("Fetching magic link from Gmail...")
+        magic_url = _fetch_magic_link_from_gmail(gmail_address, gmail_app_password, timeout)
+        print("Navigating to magic link...")
+        driver.get(magic_url)
 
-    # Wait up to 15s for redirect away from login page
-    for _ in range(15):
-        time.sleep(1)
-        if "login" not in driver.current_url:
-            break
+        for _ in range(15):
+            time.sleep(1)
+            if "login" not in driver.current_url:
+                break
 
-    print(f"  Landed on: {driver.current_url[:80]}")
-
-    # Handle CAPTCHA if it appears
-    input("\n  If you see a 'Verify you're human' or CAPTCHA, complete it now.\n  Press Enter when you're fully logged in... ")
-    time.sleep(2)
+        print(f"  Landed on: {driver.current_url[:80]}")
+        input("\n  If you see a CAPTCHA, complete it now. Press Enter when logged in... ")
+        time.sleep(2)
+    else:
+        # No Gmail creds — ask user to log in manually in the browser window
+        driver.get("https://www.depop.com/login/")
+        print("\n  Session expired. Please log into Depop in the browser window.")
+        input("  Press Enter once you're logged in... ")
 
     if "login" in driver.current_url and "magic" not in driver.current_url:
         raise RuntimeError(f"Still on login page. URL: {driver.current_url}")

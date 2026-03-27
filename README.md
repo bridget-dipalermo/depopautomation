@@ -28,8 +28,7 @@ Before setting up:
 - **Mac** with Python 3.11+ and Chrome installed
 - **iPhone** with iCloud Drive enabled (Settings → your name → iCloud → iCloud Drive → on)
 - **Depop account**
-- **Gmail account** with IMAP enabled: Settings → See all settings → Forwarding and POP/IMAP → Enable IMAP
-- **Gmail App Password** — not your regular password. Enable 2FA first, then generate one at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)
+- **Gmail account** *(optional)* — only needed if your Depop session expires and you need to re-authenticate via magic link. If set up: enable IMAP (Settings → See all settings → Forwarding and POP/IMAP) and generate an App Password at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords). If not set up, you'll be prompted to log in manually in the browser when needed.
 - **Anthropic API key** — get one at [console.anthropic.com](https://console.anthropic.com)
 
 ---
@@ -71,7 +70,8 @@ WATCH_DIR=/Users/YOUR_USERNAME/Library/Mobile Documents/com~apple~CloudDocs/Depo
 # Get from console.anthropic.com
 ANTHROPIC_API_KEY=sk-ant-...
 
-# Gmail credentials for fetching magic link login emails
+# Gmail credentials — optional, only needed if your session expires
+# Without these, you'll be prompted to log in manually in the browser
 GMAIL_ADDRESS=you@gmail.com
 GMAIL_APP_PASSWORD=xxxx xxxx xxxx xxxx
 
