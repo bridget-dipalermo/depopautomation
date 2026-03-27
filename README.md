@@ -1,19 +1,159 @@
 # depop-autolist
 
-AI-powered Depop listing automation. AirDrop photos from your iPhone → Claude Vision analyzes them → searches Depop for comparable pricing → Selenium posts the listings automatically.
+AI-powered Depop listing automation. Take photos on your iPhone → they sync to your Mac → Claude Vision analyzes them → searches Depop for comparable pricing → Selenium fills and submits the listing form automatically.
+
+**The only thing you do: take the photos.**
+
+---
 
 ## How It Works
 
-1. Watches a folder for new iPhone photos (HEIC or JPEG)
-2. Converts HEIC to JPEG
-3. Groups photos into per-item batches
-4. Calls Claude Vision to generate title, description, category, price, and picks the best cover photo
-5. Searches Depop for similar active listings to get market pricing and keywords
-6. Calls Claude again to optimize: psychology-priced price, keyword-mirrored title, hashtags, bundle offer
-7. Logs into Depop via magic link email auth
-8. Fills and submits the listing form using Selenium
+1. You drop photos into an iCloud Drive folder on your iPhone
+2. They sync to your Mac automatically
+3. The daemon detects new photos and groups them into per-item batches
+4. Claude Vision analyzes each batch: generates title, description, category, condition, size, price, and picks the best cover photo
+5. Searches Depop for similar active listings to get real market pricing and keywords
+6. Claude optimizes: psychology-priced price, keyword-rich title, hashtags, bundle offer
+7. Logs into Depop via magic link email (fetched automatically from Gmail)
+8. Fills and submits the listing form using Selenium — category, brand, condition, size, color, price, shipping
 9. Periodically refreshes stale listings to keep them visible in search
 10. Scrapes shop analytics, tracks likes/days-to-sell, generates insights to improve future listings
+
+---
+
+## Prerequisites
+
+Before setting up:
+
+- **Mac** with Python 3.11+ and Chrome installed
+- **iPhone** with iCloud Drive enabled (Settings → your name → iCloud → iCloud Drive → on)
+- **Depop account**
+- **Gmail account** with IMAP enabled: Settings → See all settings → Forwarding and POP/IMAP → Enable IMAP
+- **Gmail App Password** — not your regular password. Enable 2FA first, then generate one at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)
+- **Anthropic API key** — get one at [console.anthropic.com](https://console.anthropic.com)
+
+---
+
+## Installation
+
+```bash
+git clone https://github.com/bridget-dipalermo/depopautomation.git
+cd depopautomation
+pip install -e .
+```
+
+---
+
+## One-Time Setup
+
+### 1. Create your iCloud watch folder
+
+On your Mac, run:
+
+```bash
+mkdir -p ~/Library/Mobile\ Documents/com~apple~CloudDocs/Depop
+```
+
+This creates a **Depop** folder in your iCloud Drive. It will appear in the Files app on your iPhone.
+
+### 2. Configure your environment
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` and fill in:
+
+```env
+# iCloud folder created above — photos dropped here get auto-posted
+WATCH_DIR=/Users/YOUR_USERNAME/Library/Mobile Documents/com~apple~CloudDocs/Depop
+
+# Get from console.anthropic.com
+ANTHROPIC_API_KEY=sk-ant-...
+
+# Gmail credentials for fetching magic link login emails
+GMAIL_ADDRESS=you@gmail.com
+GMAIL_APP_PASSWORD=xxxx xxxx xxxx xxxx
+
+# Your Depop account
+DEPOP_EMAIL=you@gmail.com
+DEPOP_USERNAME=your_depop_handle
+```
+
+Replace `YOUR_USERNAME` with your Mac username (run `whoami` in terminal if unsure).
+
+### 3. Start the daemon
+
+```bash
+depop-autolist daemon
+```
+
+Leave this running in a terminal window. It watches the iCloud folder, posts new listings automatically, refreshes stale ones, and runs analytics — all in the background.
+
+---
+
+## Daily Workflow
+
+**This is all you do:**
+
+1. Take photos of your item on your iPhone (2–6 photos per item, front/back/detail)
+2. Open the **Files** app on your iPhone
+3. Navigate to **iCloud Drive → Depop**
+4. Tap **···** → **Import** and select your photos (or long-press a photo in your camera roll → Share → Save to Files → iCloud Drive → Depop)
+5. That's it — the daemon handles everything else
+
+**What happens automatically after you drop photos:**
+```
+New photos detected
+  → Convert HEIC to JPEG
+  → Group into per-item batches (2–6 photos each)
+  → Analyze with Claude Vision (title, description, category, size, price...)
+  → Search Depop for comparable listings (market pricing + keywords)
+  → Optimize listing (psychology price, keyword title, 5 hashtags)
+  → Log into Depop via magic link from Gmail
+  → Fill and submit the listing form
+  → Confirm posted ✓
+```
+
+### Checking status
+
+```bash
+depop-autolist status
+```
+
+Shows all listings and their current state (analyzed, posted, failed, etc.).
+
+---
+
+## Photo Tips
+
+- **Group photos by item** before saving to the iCloud folder — drop all photos for one item, then all photos for the next
+- **2–6 photos per item**: front, back, label, any details or flaws
+- **Good lighting** helps Claude Vision identify the item accurately
+- HEIC (iPhone default) and JPEG both work fine
+
+---
+
+## Other Commands
+
+```bash
+# Dry run — analyze photos with AI but don't post (good for testing)
+depop-autolist analyze
+
+# Manually post any analyzed listings that haven't been posted yet
+depop-autolist run
+
+# Scan + analyze + post in one shot (without daemon)
+depop-autolist run --scan
+
+# Manually refresh stale listings in Depop search
+depop-autolist refresh
+
+# Scrape shop analytics + generate insights for future listings
+depop-autolist analytics
+```
+
+---
 
 ## Tech Stack
 
@@ -28,79 +168,7 @@ AI-powered Depop listing automation. AirDrop photos from your iPhone → Claude 
 | State tracking | SQLite3 (built-in) |
 | Config | python-dotenv |
 
-## Prerequisites
-
-- Python 3.11+
-- Chrome or Chromium installed
-- A Depop account
-- Gmail with IMAP enabled (Settings → See all settings → Forwarding and POP/IMAP → Enable IMAP)
-- A Gmail App Password (not your regular password — create one at myaccount.google.com/apppasswords)
-- An Anthropic API key
-
-## Installation
-
-```bash
-git clone https://github.com/bridget-dipalermo/depopautomation.git
-cd depopautomation
-pip install -e .
-```
-
-## Configuration
-
-```bash
-cp .env.example .env
-```
-
-Fill in the required values:
-
-```env
-WATCH_DIR=/path/to/your/photos
-ANTHROPIC_API_KEY=sk-ant-...
-GMAIL_ADDRESS=you@gmail.com
-GMAIL_APP_PASSWORD=xxxx xxxx xxxx xxxx
-DEPOP_EMAIL=you@gmail.com
-DEPOP_USERNAME=your_handle
-```
-
-## Usage
-
-```bash
-# Dry run: analyze photos with AI but don't post
-depop-autolist analyze
-
-# Scan watch folder + analyze + search + optimize + post
-depop-autolist run --scan
-
-# Post already-analyzed listings (skip scanning)
-depop-autolist run
-
-# Manually refresh stale listings in Depop search
-depop-autolist refresh
-
-# Run as a background daemon: watch, post, refresh, analytics — all automatic
-depop-autolist daemon
-
-# Scrape shop analytics + update listing stats + generate insights
-depop-autolist analytics
-
-# Show state DB summary (listing counts by status)
-depop-autolist status
-```
-
-## Daily Workflow
-
-```
-1. AirDrop photos to WATCH_DIR
-2. depop-autolist run --scan
-   → converts HEIC → JPEG
-   → groups photos into items
-   → analyzes with Claude Vision
-   → searches Depop for comparable listings
-   → optimizes: price, title, hashtags, description
-   → logs into Depop (fetches magic link from Gmail)
-   → posts each listing
-3. depop-autolist status   # confirm everything posted
-```
+---
 
 ## Project Structure
 
@@ -115,7 +183,7 @@ depop-autolist/
 │   ├── converter.py        # HEIC → JPEG conversion
 │   ├── grouper.py          # Photo grouping strategies
 │   ├── state.py            # SQLite state management
-│   ├── watcher.py          # File system watching
+│   ├── watcher.py          # File system watching (watchdog)
 │   ├── report.py           # Console output formatting
 │   └── browser/            # Selenium Depop automation
 │       ├── driver.py       # ChromeDriver setup
@@ -125,12 +193,15 @@ depop-autolist/
 │       ├── refresher.py    # Stale listing refresh
 │       └── analytics.py    # Shop metrics scraping
 ├── skills/
-│   ├── depop-form/         # Form-posting skill (selectors, patterns, field values)
-│   └── depop-search/       # Search & optimization skill
-├── config.py               # Config loader
+│   ├── depop-form/         # Verified DOM selectors, field values, interaction patterns
+│   └── depop-search/       # Search scrape flow, optimization prompt reference
+├── config.py               # Config loader, exports `cfg` singleton
 ├── pyproject.toml          # Package manifest + dependencies
-└── .env.example            # Config template
+├── .env.example            # Config template
+└── .env                    # Your config (never committed)
 ```
+
+---
 
 ## Architecture
 
@@ -143,4 +214,21 @@ Photos → Converter → Grouper → Analyzer → Searcher → Optimizer → Sta
 - **Resumable via SQLite** — every step persists before the next starts; crashes mid-run resume cleanly
 - **Non-fatal optimization** — if search or optimization fails, original analysis values are used
 - **Feedback loop** — after 3+ sold listings, insights are generated and injected into future listings
-- **Persistent Chrome profile** — saved to `data/chrome_profile/`, no re-login between runs
+- **Persistent Chrome profile** — saved to `data/chrome_profile/`, stays logged in between runs
+- **Anti-detection** — `--disable-blink-features=AutomationControlled` + `navigator.webdriver` removed
+
+---
+
+## Troubleshooting
+
+**"No listings ready to post"** — photos may still be syncing from iCloud, or they're already in a non-pending state. Run `depop-autolist status` to see what's happening.
+
+**Listing goes to Drafts** — usually means a required field (size or condition) wasn't filled. The poster retries automatically; if it still fails, check `data/screenshots/` for a `_submit_error.png` screenshot.
+
+**Chrome blocked / CAPTCHA** — Depop occasionally blocks automation sessions. Delete `data/chrome_profile/` and run again to start a fresh session.
+
+**Magic link not arriving** — check that Gmail IMAP is enabled and your App Password is correct (not your regular Gmail password). Increase `MAGIC_LINK_TIMEOUT_SECONDS` in `.env` if it's timing out.
+
+**Photos not being detected** — make sure iCloud sync is active on your Mac (look for the iCloud icon in your menu bar). Large HEIC files can take a minute to sync.
+
+**Selector errors after Depop update** — Depop occasionally changes their frontend. See `skills/depop-form/skill.md` for how to update selectors.
