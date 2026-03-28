@@ -101,18 +101,31 @@ if [ -z "$SKIP_ENV" ]; then
     [ -z "$DEPOP_USERNAME" ] && error "Depop username is required."
 
     echo ""
-    warn "Gmail credentials are optional."
-    echo "   The tool stays logged in via a saved Chrome session."
-    echo "   Only needed if your session expires and you want fully automatic re-login."
+    warn "Gmail setup is optional but recommended."
+    echo "   The tool logs into Depop via a magic link sent to your email."
+    echo "   Gmail lets it fetch that link automatically — no manual copy/paste."
+    echo "   Without it, you'll need to manually click the link each time your session expires."
+    echo ""
+    echo "   To set this up you need a Gmail App Password (NOT your regular Gmail password):"
+    echo "   1. Go to myaccount.google.com/apppasswords"
+    echo "      (Google will ask you to sign in)"
+    echo "   2. Under 'App name', type anything (e.g. depop-autolist)"
+    echo "   3. Click Create — Google gives you a 16-character password like: abcd efgh ijkl mnop"
+    echo "   4. Copy that password and paste it below"
+    echo ""
+    echo "   Note: If you don't see App Passwords, you need to enable 2-Step Verification first:"
+    echo "   myaccount.google.com/signinoptions/twosv"
+    echo ""
     read -r -p "   Set up Gmail auto-login? (y/N): " setup_gmail
     GMAIL_ADDRESS=""
     GMAIL_APP_PASSWORD=""
     if [[ "$setup_gmail" =~ ^[Yy]$ ]]; then
         echo ""
-        prompt "Gmail address:"
+        prompt "Gmail address (the one your Depop magic link emails go to):"
         read -r -p "  Email: " GMAIL_ADDRESS
         echo ""
-        prompt "Gmail App Password (from myaccount.google.com/apppasswords — NOT your Gmail password):"
+        prompt "Gmail App Password (the 16-character code from myaccount.google.com/apppasswords):"
+        echo "   It looks like: abcd efgh ijkl mnop — spaces are fine, paste it exactly"
         read -r -p "  App password: " GMAIL_APP_PASSWORD
     fi
 
