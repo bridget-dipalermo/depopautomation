@@ -185,7 +185,8 @@ cd "$REPO_DIR"
 
 # Write login script to a temp file so stdin stays connected to the terminal
 # (heredoc would hijack stdin and break input() prompts)
-TMPPY=$(mktemp /tmp/depop_login_XXXXXX.py)
+TMPPY=/tmp/depop_login_setup.py
+rm -f "$TMPPY"
 cat > "$TMPPY" <<'PYEOF'
 import sys, os
 sys.path.insert(0, os.getcwd())
