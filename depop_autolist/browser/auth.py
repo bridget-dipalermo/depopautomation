@@ -10,7 +10,7 @@ import email
 import imaplib
 import re
 import time
-from datetime import date, datetime, timezone
+from datetime import date
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -63,7 +63,6 @@ def _fetch_magic_link_from_gmail(
     gmail_address: str,
     app_password: str,
     timeout: int = 120,
-    requested_at: datetime | None = None,
 ) -> str:
     mail = imaplib.IMAP4_SSL("imap.gmail.com")
     mail.login(gmail_address, app_password)
@@ -82,26 +81,7 @@ def _fetch_magic_link_from_gmail(
             if not ids:
                 continue
 
-            # Find the most recent email that arrived after we requested the link
-            target_id = None
-            for msg_id in reversed(ids):
-                _, hdr_data = mail.fetch(msg_id, "(RFC822.HEADER)")
-                hdr = email.message_from_bytes(hdr_data[0][1])
-                date_str = hdr.get("Date", "")
-                try:
-                    from email.utils import parsedate_to_datetime
-                    msg_dt = parsedate_to_datetime(date_str)
-                    if requested_at and msg_dt.timestamp() < requested_at.timestamp():
-                        continue  # skip emails from before we requested the link
-                except Exception:
-                    pass
-                target_id = msg_id
-                break
-
-            if not target_id:
-                continue
-
-            _, msg_data = mail.fetch(target_id, "(RFC822)")
+            _, msg_data = mail.fetch(ids[-1], "(RFC822)")
             msg = email.message_from_bytes(msg_data[0][1])
 
             body = ""
@@ -150,10 +130,9 @@ def ensure_logged_in(
     # If Gmail credentials are available, use magic link flow
     if gmail_address and gmail_app_password:
         print(f"Requesting magic link for {depop_email}...")
-        requested_at = datetime.now(timezone.utc)
         _request_magic_link(driver, depop_email)
         print("Fetching magic link from Gmail...")
-        magic_url = _fetch_magic_link_from_gmail(gmail_address, gmail_app_password, timeout, requested_at)
+        magic_url = _fetch_magic_link_from_gmail(gmail_address, gmail_app_password, timeout)
         print("Navigating to magic link...")
         driver.get(magic_url)
 
