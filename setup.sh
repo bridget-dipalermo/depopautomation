@@ -106,14 +106,22 @@ if [ -z "$SKIP_ENV" ]; then
     echo "   Gmail lets it fetch that link automatically — no manual copy/paste."
     echo "   Without it, you'll need to manually click the link each time your session expires."
     echo ""
-    echo "   To set this up you need a Gmail App Password (NOT your regular Gmail password):"
-    echo "   1. Go to myaccount.google.com/apppasswords"
-    echo "      (Google will ask you to sign in)"
-    echo "   2. Under 'App name', type anything (e.g. depop-autolist)"
-    echo "   3. Click Create — Google gives you a 16-character password like: abcd efgh ijkl mnop"
-    echo "   4. Copy that password and paste it below"
+    echo "   ── Step 1: Enable IMAP in Gmail ──────────────────────────────────"
+    echo "   1. Open Gmail in your browser"
+    echo "   2. Click the gear icon (top right) → 'See all settings'"
+    echo "   3. Go to the 'Forwarding and POP/IMAP' tab"
+    echo "   4. Under 'IMAP access', select 'Enable IMAP'"
+    echo "   5. Click 'Save Changes'"
     echo ""
-    echo "   Note: If you don't see App Passwords, you need to enable 2-Step Verification first:"
+    echo "   ── Step 2: Create a Gmail App Password ───────────────────────────"
+    echo "   1. Go to myaccount.google.com/apppasswords"
+    echo "      (you may need to sign in)"
+    echo "   2. Under 'App name', type anything (e.g. depop-autolist)"
+    echo "   3. Click Create"
+    echo "   4. Google gives you a 16-character password like: abcd efgh ijkl mnop"
+    echo "   5. Copy it — you'll paste it below"
+    echo ""
+    echo "   Note: If you don't see App Passwords, enable 2-Step Verification first:"
     echo "   myaccount.google.com/signinoptions/twosv"
     echo ""
     read -r -p "   Set up Gmail auto-login? (y/N): " setup_gmail
@@ -174,7 +182,11 @@ echo "   The session will be saved so you won't need to log in again."
 echo ""
 read -r -p "   Press Enter to open Chrome and log in... "
 cd "$REPO_DIR"
-$PYTHON - <<'PYEOF'
+
+# Write login script to a temp file so stdin stays connected to the terminal
+# (heredoc would hijack stdin and break input() prompts)
+TMPPY=$(mktemp /tmp/depop_login_XXXXXX.py)
+cat > "$TMPPY" <<'PYEOF'
 import sys, os
 sys.path.insert(0, os.getcwd())
 from config import cfg
@@ -185,6 +197,8 @@ ensure_logged_in(driver, cfg.depop_email, cfg.gmail_address, cfg.gmail_app_passw
 driver.quit()
 print("Session saved.")
 PYEOF
+$PYTHON "$TMPPY"
+rm -f "$TMPPY"
 success "Logged in — session saved to data/chrome_profile/"
 echo ""
 
