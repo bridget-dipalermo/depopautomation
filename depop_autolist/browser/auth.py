@@ -11,6 +11,7 @@ import imaplib
 import re
 import time
 from datetime import date
+from email.utils import parsedate_to_datetime
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -81,7 +82,21 @@ def _fetch_magic_link_from_gmail(
             if not ids:
                 continue
 
-            _, msg_data = mail.fetch(ids[-1], "(RFC822)")
+            # Pick the most recent email by Date header (not IMAP order)
+            best_id = ids[-1]
+            best_ts = 0
+            for msg_id in ids:
+                _, hdr_data = mail.fetch(msg_id, "(RFC822.HEADER)")
+                hdr = email.message_from_bytes(hdr_data[0][1])
+                try:
+                    ts = parsedate_to_datetime(hdr.get("Date", "")).timestamp()
+                    if ts > best_ts:
+                        best_ts = ts
+                        best_id = msg_id
+                except Exception:
+                    pass
+
+            _, msg_data = mail.fetch(best_id, "(RFC822)")
             msg = email.message_from_bytes(msg_data[0][1])
 
             body = ""
@@ -99,7 +114,7 @@ def _fetch_magic_link_from_gmail(
                       or "depop.com/magic-link/verify" in u]
             if verify:
                 url = verify[0].rstrip(".,;)")  # strip trailing punctuation
-                mail.store(ids[-1], "+FLAGS", "\\Seen")
+                mail.store(best_id, "+FLAGS", "\\Seen")
                 mail.logout()
                 print(f"  Magic link: {url[:80]}...")
                 return url
