@@ -10,6 +10,7 @@ import email
 import imaplib
 import re
 import time
+from datetime import date
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -67,12 +68,13 @@ def _fetch_magic_link_from_gmail(
     mail.login(gmail_address, app_password)
     mail.select("inbox")
 
+    today = date.today().strftime("%d-%b-%Y")  # e.g. 28-Mar-2026
     for _ in range(timeout // 5):
         time.sleep(5)
         for search in [
-            '(FROM "login@auth.depop.com" UNSEEN)',
-            '(FROM "auth.depop.com" UNSEEN)',
-            '(FROM "depop.com" UNSEEN)',
+            f'(FROM "login@auth.depop.com" SINCE {today})',
+            f'(FROM "auth.depop.com" SINCE {today})',
+            f'(FROM "depop.com" SINCE {today})',
         ]:
             _, data = mail.search(None, search)
             ids = data[0].split()
