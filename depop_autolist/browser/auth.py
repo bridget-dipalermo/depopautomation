@@ -75,6 +75,7 @@ def _fetch_magic_link_from_gmail(
         time.sleep(3)
         elapsed += 3
         print(f"  Checking Gmail... ({elapsed}s)", end="\r", flush=True)
+        mail.select("inbox")  # re-select to see emails that arrived after connect
         for search in [
             f'(SUBJECT "Log in to Depop with your magic link" SINCE {today})',
             f'(FROM "login@auth.depop.com" SINCE {today})',
