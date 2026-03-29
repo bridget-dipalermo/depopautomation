@@ -98,7 +98,7 @@ def load_config() -> Config:
         refresh_after_days=int(_get("REFRESH_AFTER_DAYS", "7")),
         refresh_max_count=int(_get("REFRESH_MAX_COUNT", "3")),
         auto_submit=_get("AUTO_SUBMIT", "false").lower() == "true",
-        magic_link_timeout=int(_get("MAGIC_LINK_TIMEOUT_SECONDS", "120")),
+        magic_link_timeout=int(_get("MAGIC_LINK_TIMEOUT_SECONDS", "300")),
         analytics_interval_hours=int(_get("ANALYTICS_INTERVAL_HOURS", "24")),
         daemon_poll_seconds=int(_get("DAEMON_POLL_SECONDS", "30")),
     )

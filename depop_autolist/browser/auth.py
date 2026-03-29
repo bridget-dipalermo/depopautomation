@@ -70,8 +70,8 @@ def _fetch_magic_link_from_gmail(
     mail.select("inbox")
 
     today = date.today().strftime("%d-%b-%Y")  # e.g. 28-Mar-2026
-    for _ in range(timeout // 5):
-        time.sleep(5)
+    for _ in range(timeout // 3):
+        time.sleep(3)
         for search in [
             f'(FROM "login@auth.depop.com" SINCE {today})',
             f'(FROM "auth.depop.com" SINCE {today})',
