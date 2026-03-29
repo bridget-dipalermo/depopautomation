@@ -625,21 +625,31 @@ def post_listing(
 
     _click_post_btn()
 
-    # After clicking Post, check if still on create page — fix any invalid fields and retry once
+    # After clicking Post, wait for navigation away from create page
+    # First try: wait up to 30s
     for retry in range(2):
         try:
-            WebDriverWait(driver, 15).until(
+            WebDriverWait(driver, 30).until(
                 lambda d: "/products/create" not in d.current_url
             )
             listing_url = driver.current_url
             print(f"  Posted: {listing_url}")
             return listing_url
         except TimeoutException:
-            if retry == 1:
-                break  # second attempt also failed — give up
-            # Check which fields are invalid and try to fix them
             invalid = driver.find_elements(By.CSS_SELECTOR, "[aria-invalid='true']")
             invalid_ids = [el.get_attribute("id") for el in invalid]
+
+            # No invalid fields = form was accepted, Depop is just slow to redirect
+            if not invalid_ids:
+                if retry == 1:
+                    break
+                print("  Form accepted, waiting for redirect...")
+                time.sleep(3)
+                continue
+
+            if retry == 1:
+                break
+
             print(f"  Still on create page. Invalid fields: {invalid_ids} — attempting fix...")
 
             if "variants-input" in invalid_ids:
