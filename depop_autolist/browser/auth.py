@@ -76,8 +76,8 @@ def _fetch_magic_link_from_gmail(
         elapsed += 3
         print(f"  Checking Gmail... ({elapsed}s)", end="\r", flush=True)
         for search in [
+            f'(SUBJECT "Log in to Depop with your magic link" SINCE {today})',
             f'(FROM "login@auth.depop.com" SINCE {today})',
-            f'(FROM "auth.depop.com" SINCE {today})',
             f'(FROM "depop.com" SINCE {today})',
         ]:
             _, data = mail.search(None, search)
