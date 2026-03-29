@@ -70,8 +70,11 @@ def _fetch_magic_link_from_gmail(
     mail.select("inbox")
 
     today = date.today().strftime("%d-%b-%Y")  # e.g. 28-Mar-2026
+    elapsed = 0
     for _ in range(timeout // 3):
         time.sleep(3)
+        elapsed += 3
+        print(f"  Checking Gmail... ({elapsed}s)", end="\r", flush=True)
         for search in [
             f'(FROM "login@auth.depop.com" SINCE {today})',
             f'(FROM "auth.depop.com" SINCE {today})',
@@ -82,6 +85,7 @@ def _fetch_magic_link_from_gmail(
             if not ids:
                 continue
 
+            print(f"\n  Found {len(ids)} email(s) from Depop, picking most recent...")
             # Pick the most recent email by Date header (not IMAP order)
             best_id = ids[-1]
             best_ts = 0
