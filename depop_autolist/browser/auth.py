@@ -136,19 +136,36 @@ def _fetch_magic_link_from_gmail(
 def ensure_logged_in(
     driver: webdriver.Chrome,
     depop_email: str,
-    gmail_address: str,
-    gmail_app_password: str,
-    timeout: int = 120,
+    gmail_address: str = "",
+    gmail_app_password: str = "",
+    timeout: int = 300,
+    gmail_client_id: str = "",
+    gmail_client_secret: str = "",
+    gmail_token_path=None,
 ):
     """Log in if not already. Session is persisted in Chrome profile so this
-    is usually a no-op. Falls back to magic link (if Gmail creds configured)
-    or a manual login prompt (if not)."""
+    is usually a no-op.
+
+    Auth priority:
+      1. Gmail OAuth (gmail_client_id + gmail_client_secret) — preferred
+      2. Gmail IMAP App Password (gmail_address + gmail_app_password) — legacy
+      3. Manual login prompt — fallback
+    """
     if is_logged_in(driver):
         print("Already logged in.")
         return
 
-    # If Gmail credentials are available, use magic link flow
-    if gmail_address and gmail_app_password:
+    # 1. OAuth flow
+    if gmail_client_id and gmail_client_secret and gmail_token_path:
+        from depop_autolist.browser.gmail_oauth import fetch_magic_link
+        print(f"Requesting magic link for {depop_email}...")
+        _request_magic_link(driver, depop_email)
+        print("Fetching magic link from Gmail...")
+        magic_url = fetch_magic_link(gmail_token_path, gmail_client_id, gmail_client_secret, timeout)
+        print("Navigating to magic link...")
+
+    # 2. IMAP fallback
+    elif gmail_address and gmail_app_password:
         print(f"Requesting magic link for {depop_email}...")
         _request_magic_link(driver, depop_email)
         print("Fetching magic link from Gmail...")

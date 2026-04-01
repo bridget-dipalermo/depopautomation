@@ -36,7 +36,12 @@ class Config:
     anthropic_api_key: str
     claude_model: str
 
-    # Gmail
+    # Gmail OAuth (preferred)
+    gmail_client_id: str
+    gmail_client_secret: str
+    gmail_token_path: Path
+
+    # Gmail IMAP (legacy fallback)
     gmail_address: str
     gmail_app_password: str
 
@@ -82,6 +87,9 @@ def load_config() -> Config:
         insights_path=Path(_get("INSIGHTS_PATH", "./data/insights.json")),
         anthropic_api_key=_require("ANTHROPIC_API_KEY"),
         claude_model=_get("CLAUDE_MODEL", "claude-haiku-4-5-20251001"),
+        gmail_client_id=_get("GMAIL_CLIENT_ID", ""),
+        gmail_client_secret=_get("GMAIL_CLIENT_SECRET", ""),
+        gmail_token_path=Path(_get("GMAIL_TOKEN_PATH", "./data/gmail_token.json")),
         gmail_address=_get("GMAIL_ADDRESS", ""),
         gmail_app_password=_get("GMAIL_APP_PASSWORD", ""),
         depop_email=_require("DEPOP_EMAIL"),

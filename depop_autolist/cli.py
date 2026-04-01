@@ -27,6 +27,19 @@ from depop_autolist.state import StateDB, STATUS_PENDING, STATUS_ANALYZED
 from depop_autolist.watcher import PhotoWatcher
 from depop_autolist.browser.driver import make_driver
 from depop_autolist.browser.auth import ensure_logged_in
+
+def _login(driver):
+    """Call ensure_logged_in with all configured auth methods."""
+    ensure_logged_in(
+        driver,
+        cfg.depop_email,
+        cfg.gmail_address,
+        cfg.gmail_app_password,
+        cfg.magic_link_timeout,
+        gmail_client_id=cfg.gmail_client_id,
+        gmail_client_secret=cfg.gmail_client_secret,
+        gmail_token_path=cfg.gmail_token_path,
+    )
 from depop_autolist.browser.poster import post_listing
 from depop_autolist.browser.analytics import scrape_shop, save_snapshot, update_listing_stats
 from depop_autolist.insights import generate_insights, build_insights_context
@@ -196,13 +209,7 @@ def run(scan, skip_auth):
     driver = make_driver(cfg.chrome_profile_dir)
     try:
         if not skip_auth:
-            ensure_logged_in(
-                driver,
-                cfg.depop_email,
-                cfg.gmail_address,
-                cfg.gmail_app_password,
-                cfg.magic_link_timeout,
-            )
+            _login(driver)
         else:
             print("Skipping auth — opening Depop...")
             driver.get("https://www.depop.com/")
@@ -235,13 +242,7 @@ def analytics():
     """Scrape shop analytics and print report."""
     driver = make_driver(cfg.chrome_profile_dir)
     try:
-        ensure_logged_in(
-            driver,
-            cfg.depop_email,
-            cfg.gmail_address,
-            cfg.gmail_app_password,
-            cfg.magic_link_timeout,
-        )
+        _login(driver)
         state = StateDB(cfg.state_db_path)
         print(f"Scraping @{cfg.depop_username}...")
         snapshot = scrape_shop(driver, cfg.depop_username)
@@ -268,13 +269,7 @@ def refresh(skip_auth):
     driver = make_driver(cfg.chrome_profile_dir)
     try:
         if not skip_auth:
-            ensure_logged_in(
-                driver,
-                cfg.depop_email,
-                cfg.gmail_address,
-                cfg.gmail_app_password,
-                cfg.magic_link_timeout,
-            )
+            _login(driver)
         refresh_stale_listings(driver, state, cfg.refresh_after_days, cfg.refresh_max_count)
     finally:
         driver.quit()
@@ -290,13 +285,7 @@ def daemon():
 
     driver = make_driver(cfg.chrome_profile_dir)
     try:
-        ensure_logged_in(
-            driver,
-            cfg.depop_email,
-            cfg.gmail_address,
-            cfg.gmail_app_password,
-            cfg.magic_link_timeout,
-        )
+        _login(driver)
         print("Daemon running. AirDrop photos to your watch folder.")
         print("Press Ctrl+C to stop.\n")
 
